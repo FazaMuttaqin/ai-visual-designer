@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Visual Design System</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f0f1a;--sidebar:#12122a;--card:#1a1a35;--border:#2a2a50;--primary:#6c5ce7;--primary-hover:#5a4bd1;--accent:#00cec9;--text:#e0e0f0;--muted:#8888aa;--success:#00b894;--danger:#e17055;--radius:8px;--shadow:0 4px 20px rgba(0,0,0,.3)}
+body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;overflow-x:hidden}
+/* Sidebar */
+.sidebar{width:240px;background:var(--sidebar);border-right:1px solid var(--border);padding:20px 0;display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;overflow-y:auto}
+.sidebar-logo{padding:0 20px 20px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.sidebar-logo h1{font-size:18px;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sidebar-logo small{color:var(--muted);font-size:11px}
+.nav{list-style:none;padding:0}
+.nav li{padding:10px 20px;cursor:pointer;display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;transition:all .2s;border-left:3px solid transparent}
+.nav li:hover{background:rgba(108,92,231,.1);color:var(--text)}
+.nav li.active{background:rgba(108,92,231,.15);color:var(--primary);border-left-color:var(--primary);font-weight:600}
+.nav li .icon{font-size:18px;width:24px;text-align:center}
+.server-status{margin-top:auto;padding:15px 20px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.server-status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--success);margin-right:6px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* Main */
+.main{flex:1;margin-left:240px;padding:30px}
+.page-header{margin-bottom:30px}
+.page-header h2{font-size:22px;font-weight:700}
+.page-header p{color:var(--muted);font-size:14px;margin-top:4px}
+/* Panels */
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px}
+.card h3{font-size:15px;margin-bottom:15px;color:var(--accent);font-weight:600}
+/* Forms */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;transition:border .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary)}
+.form-group textarea{min-height:70px;resize:vertical;font-family:inherit}
+.form-group input[type=file]{padding:8px;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row-3{grid-template-columns:1fr 1fr 1fr}
+.btn{padding:10px 20px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover);transform:translateY(-1px)}
+.btn-accent{background:var(--accent);color:#000}
+.btn-accent:hover{opacity:.9;transform:translateY(-1px)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:6px 14px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+/* Result */
+.result-area{margin-top:15px;padding:12px;background:var(--bg);border-radius:6px;border:1px solid var(--border);display:none}
+.result-area.show{display:block}
+.result-area .preview{max-width:100%;max-height:300px;border-radius:4px;display:block;margin:10px 0}
+.result-area .info{font-size:12px;color:var(--muted);margin-top:8px;word-break:break-all}
+.result-area .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.status-badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.status-badge.success{background:rgba(0,184,148,.2);color:var(--success)}
+.status-badge.error{background:rgba(225,112,85,.2);color:var(--danger)}
+.status-badge.loading{background:rgba(108,92,231,.2);color:var(--primary)}
+/* Loading spinner */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Toast */
+.toast{position:fixed;bottom:30px;right:30px;padding:14px 20px;border-radius:8px;font-size:13px;z-index:999;transform:translateY(100px);opacity:0;transition:all .4s}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:var(--success);color:#000}
+.toast.error{background:var(--danger);color:#fff}
+.toast.info{background:var(--primary);color:#fff}
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+/* Mobile responsive */
+@media(max-width:768px){
+.sidebar{width:60px;padding:10px 0}
+.sidebar-logo h1,.sidebar-logo small,.nav li span{display:none}
+.sidebar-logo{padding:10px}
+.nav li{padding:12px;justify-content:center}
+.main{margin-left:60px;padding:15px}
+.row,.row-3{grid-template-columns:1fr}
+}
+/* Grid result area */
+.grid-result{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
+.grid-result img{width:100%;border-radius:4px;border:1px solid var(--border)}
+/* Tabs within panels */
+.sub-tabs{display:flex;gap:2px;margin-bottom:16px;background:var(--bg);border-radius:6px;padding:3px;flex-wrap:wrap}
+.sub-tab{padding:6px 14px;border:none;background:none;color:var(--muted);cursor:pointer;font-size:12px;border-radius:4px;transition:all .2s;font-weight:500}
+.sub-tab:hover{color:var(--text)}
+.sub-tab.active{background:var(--primary);color:#fff}
+.sub-panel{display:none}
+.sub-panel.active{display:block}
+/* Drag & drop */
+.drop-zone{border:2px dashed var(--border);border-radius:8px;padding:30px;text-align:center;color:var(--muted);cursor:pointer;transition:all .2s;margin-bottom:10px}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--primary);background:rgba(108,92,231,.05)}
+.drop-zone.dragover{transform:scale(1.01)}
+.file-list{font-size:12px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>🎨 AI Visual</h1>
+    <small>Design System v0.1</small>
+  </div>
+  <ul class="nav">
+    <li class="active" data-panel="generate"><span class="icon">🖼️</span><span>Generate Image</span></li>
+    <li data-panel="design"><span class="icon">🎯</span><span>Design Templates</span></li>
+    <li data-panel="edit"><span class="icon">✂️</span><span>Image Edit</span></li>
+    <li data-panel="multi"><span class="icon">🧩</span><span>Multi-Image</span></li>
+    <li data-panel="style"><span class="icon">🎨</span><span>Style Transfer</span></li>
+    <li data-panel="video"><span class="icon">🎬</span><span>Video Maker</span></li>
+    <li data-panel="history"><span class="icon">📁</span><span>Output Gallery</span></li>
+  </ul>
+  <div class="server-status">
+    <span class="dot"></span>
+    <span id="statusText">Server running</span>
+    <span style="display:block;margin-top:4px" id="providerText">Pollinations.ai</span>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- GENERATE IMAGE -->
+<div class="panel active" id="panel-generate">
+  <div class="page-header"><h2>🖼️ AI Image Generation</h2><p>Generate images from text prompts — 100% FREE via Pollinations.ai</p></div>
+  <div class="card">
+    <div class="form-group"><label>Prompt</label><textarea id="genPrompt" placeholder="Describe the image you want...">a beautiful mountain landscape with sunset</textarea></div>
+    <div class="row">
+      <div class="form-group"><label>Width</label><input type="number" id="genWidth" value="1024" min="256" max="2048" step="64"></div>
+      <div class="form-group"><label>Height</label><input type="number" id="genHeight" value="1024" min="256" max="2048" step="64"></div>
+    </div>
+    <div class="row">
+      <div class="form-group"><label>Model</label><select id="genModel"><option value="flux">FLUX</option><option value="sdxl">SDXL</option></select></div>
+      <div class="form-group"><label>Provider</label><select id="genProvider"><option value="pollinations">Pollinations.ai (FREE)</option><option value="huggingface">HuggingFace (needs token)</option></select></div>
+    </div>
+    <button class="btn btn-primary" onclick="generateImage()">🚀 Generate</button>
+    <div class="result-area" id="genResult"></div>
+  </div>
+</div>
+
+<!-- DESIGN TEMPLATES -->
+<div class="panel" id="panel-design">
+  <div class="page-header"><h2>🎯 Design Templates</h2><p>Generate promo banners, restaurant menus, and web mockups</p></div>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="promo">📢 Promo Banner</button>
+    <button class="sub-tab" data-sub="menu">📖 Menu Layout</button>
+    <button class="sub-tab" data-sub="web">🌐 Web Mockup</button>
+  </div>
+
+  <div class="sub-panel active" id="sub-promo">
+    <div class="card">
+      <h3>Promo / Social Media Banner</h3>
+      <div class="form-group"><label>Background Image</label><input type="file" id="promoBg" accept="image/*"></div>
+      <div class="form-group"><label>Headline</label><input type="text" id="promoHeadline" placeholder="Big Sale Today!"></div>
+      <div class="row">
+        <div class="form-group"><label>Subtext</label><input type="text" id="promoSubtext" placeholder="Up to 50% off"></div>
+        <div class="form-group"><label>CTA Text</label><input type="text" id="promoCta" placeholder="Shop Now"></div>
+      </div>
+      <button class="btn btn-accent" onclick="generatePromo()">📢 Generate Banner</button>
+      <div class="result-area" id="promoResult"></div>
+    </div>
+  </div>
+
+  <div class="sub-panel" id="sub-menu">
+    <div class="card">
+      <h3>Restaurant Menu Layout</h3>
+      <div class="form-group"><label>Title</label><input type="text" id="menuTitle" value="Today's Special"></div>
+      <div class="form-group"><label>Items (JSON array)</label><textarea id="menuItems">[{"name":"Nasi Goreng","price":"Rp25K","description":"Nasi goreng spesial dengan telur dan ayam"},{"name":"Mie Goreng","price":"Rp20K","description":"Mie goreng pedas dengan sayuran"},{"name":"Es Teh Manis","price":"Rp5K","description":"Teh manis segar dengan es"},{"name":"Jus Alpukat","price":"Rp15K","description":"Jus alpukat segar dengan susu"}]</textarea></div>
+      <button class="btn btn-accent" onclick="generateMenu()">📖 Generate Menu</button>
+      <div class="result-area" id="menuResult"></div>
+    </div>
+  </div>
+
+  <div class="sub-panel" id="sub-web">
+    <div class="card">
+      <h3>Website Mockup</h3>
+      <div class="form-group"><label>Description</label><textarea id="webDesc" placeholder="Describe the website style...">modern tech startup landing page with blue theme</textarea></div>
+      <div class="row">
+        <div class="form-group"><label>Width</label><input type="number" id="webW" value="1200" min="800" max="1920"></div>
+        <div class="form-group"><label>Height</label><input type="number" id="webH" value="1600" min="800" max="2000"></div>
+      </div>
+      <button class="btn btn-accent" onclick="generateWeb()">🌐 Generate Mockup</button>
+      <div class="result-area" id="webResult"></div>
+    </div>
+  </div>
+</div>
+
+<!-- IMAGE EDIT -->
+<div class="panel" id="panel-edit">
+  <div class="page-header"><h2>✂️ Image Processing</h2><p>Resize, enhance, and transform your images</p></div>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="resize">📐 Resize</button>
+    <button class="sub-tab" data-sub="enhance">✨ Enhance</button>
+    <button class="sub-tab" data-sub="thumb">📦 Thumbnail</button>
+  </div>
+  <div class="sub-panel active" id="sub-resize">
+    <div class="card">
+      <h3>Resize Image</h3>
+      <div class="form-group"><label>Upload Image</label><input type="file" id="resizeFile" accept="image/*"></div>
+      <div class="row"><div class="form-group"><label>Width</label><input type="number" id="resizeW" value="800"></div><div class="form-group"><label>Height</label><input type="number" id="resizeH" value="800"></div></div>
+      <button class="btn btn-primary" onclick="processResize()">📐 Resize</button>
+      <div class="result-area" id="resizeResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-enhance">
+    <div class="card">
+      <h3>Enhance Image</h3>
+      <div class="form-group"><label>Upload Image</label><input type="file" id="enhanceFile" accept="image/*"></div>
+      <button class="btn btn-primary" onclick="processEnhance()">✨ Enhance</button>
+      <div class="result-area" id="enhanceResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-thumb">
+    <div class="card">
+      <h3>Make Thumbnail</h3>
+      <div class="form-group"><label>Upload Image</label><input type="file" id="thumbFile" accept="image/*"></div>
+      <div class="form-group"><label>Size</label><input type="number" id="thumbSize" value="256"></div>
+      <button class="btn btn-primary" onclick="processThumb()">📦 Thumbnail</button>
+      <div class="result-area" id="thumbResult"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MULTI-IMAGE -->
+<div class="panel" id="panel-multi">
+  <div class="page-header"><h2>🧩 Multi-Image</h2><p>Combine, merge, and arrange multiple images</p></div>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="genarrange">🤖 Generate + Arrange</button>
+    <button class="sub-tab" data-sub="grid">🔲 Grid</button>
+    <button class="sub-tab" data-sub="merge">⬅️ Merge</button>
+    <button class="sub-tab" data-sub="overlay">🔝 Overlay</button>
+    <button class="sub-tab" data-sub="collage">🎨 Collage</button>
+  </div>
+  <div class="sub-panel active" id="sub-genarrange">
+    <div class="card">
+      <h3>Generate AI Images + Auto Arrange</h3>
+      <div class="form-group"><label>Prompts (JSON array)</label><textarea id="gaPrompts">["nasi goreng dengan telur","es teh manis segar","ayam bakar pedas","pemandangan gunung"]</textarea></div>
+      <div class="row-3">
+        <div class="form-group"><label>Layout</label><select id="gaLayout"><option value="grid">Grid</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="mosaic">Mosaic</option></select></div>
+        <div class="form-group"><label>Columns</label><input type="number" id="gaCols" value="2" min="1" max="4"></div>
+        <div class="form-group"><label>Size</label><input type="number" id="gaSize" value="384" min="256" max="1024"></div>
+      </div>
+      <button class="btn btn-primary" onclick="generateArrange()">🤖 Generate & Arrange</button>
+      <div class="result-area" id="gaResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-grid">
+    <div class="card">
+      <h3>Image Grid</h3>
+      <div class="drop-zone" id="gridDrop">📁 Drop images here or click to upload</div>
+      <input type="file" id="gridFiles" multiple accept="image/*" style="display:none">
+      <div class="file-list" id="gridFileList"></div>
+      <div class="row"><div class="form-group"><label>Columns</label><input type="number" id="gridCols" value="2" min="1" max="6"></div><div class="form-group"><label>Gap</label><input type="number" id="gridGap" value="10"></div></div>
+      <button class="btn btn-primary" onclick="processGrid()">🔲 Create Grid</button>
+      <div class="result-area" id="gridResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-merge">
+    <div class="card">
+      <h3>Merge Images (Side by Side)</h3>
+      <div class="drop-zone" id="mergeDrop">📁 Drop images or click</div>
+      <input type="file" id="mergeFiles" multiple accept="image/*" style="display:none">
+      <div class="file-list" id="mergeFileList"></div>
+      <button class="btn btn-primary" onclick="processMerge()">⬅️ Merge</button>
+      <div class="result-area" id="mergeResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-overlay">
+    <div class="card">
+      <h3>Overlay Image</h3>
+      <div class="form-group"><label>Base Image</label><input type="file" id="overBase" accept="image/*"></div>
+      <div class="form-group"><label>Overlay Image</label><input type="file" id="overOverlay" accept="image/*"></div>
+      <div class="row-3">
+        <div class="form-group"><label>X</label><input type="number" id="overX" value="0"></div>
+        <div class="form-group"><label>Y</label><input type="number" id="overY" value="0"></div>
+        <div class="form-group"><label>Alpha</label><input type="number" id="overAlpha" value="1.0" min="0" max="1" step="0.1"></div>
+      </div>
+      <button class="btn btn-primary" onclick="processOverlay()">🔝 Overlay</button>
+      <div class="result-area" id="overlayResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-collage">
+    <div class="card">
+      <h3>Artistic Collage</h3>
+      <div class="drop-zone" id="collageDrop">📁 Drop images or click</div>
+      <input type="file" id="collageFiles" multiple accept="image/*" style="display:none">
+      <div class="file-list" id="collageFileList"></div>
+      <div class="row"><div class="form-group"><label>Pattern</label><select id="collagePattern"><option value="grid">Grid</option><option value="random">Random</option><option value="mosaic">Mosaic</option><option value="spotlight">Spotlight</option></select></div><div class="form-group"><label>Gap</label><input type="number" id="collageGap" value="8"></div></div>
+      <button class="btn btn-primary" onclick="processCollage()">🎨 Create Collage</button>
+      <div class="result-area" id="collageResult"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STYLE TRANSFER -->
+<div class="panel" id="panel-style">
+  <div class="page-header"><h2>🎨 Style Transfer</h2><p>Extract color palettes, apply styles, and match colors between images</p></div>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="palette">🎨 Extract Palette</button>
+    <button class="sub-tab" data-sub="applypal">🖌️ Apply Palette</button>
+    <button class="sub-tab" data-sub="colormatch">♻️ Color Match</button>
+    <button class="sub-tab" data-sub="styletransfer">🔀 Style Transfer</button>
+  </div>
+  <div class="sub-panel active" id="sub-palette">
+    <div class="card">
+      <h3>Extract Color Palette</h3>
+      <div class="form-group"><label>Image</label><input type="file" id="palFile" accept="image/*"></div>
+      <div class="form-group"><label>Number of Colors</label><input type="number" id="palColors" value="6" min="2" max="12"></div>
+      <button class="btn btn-accent" onclick="extractPalette()">🎨 Extract</button>
+      <div class="result-area" id="palResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-applypal">
+    <div class="card">
+      <h3>Apply Color Palette</h3>
+      <div class="form-group"><label>Image</label><input type="file" id="apFile" accept="image/*"></div>
+      <div class="form-group"><label>Palette (JSON)</label><textarea id="apPalette">["#ff0000","#00ff00","#0000ff","#ffff00","#ff00ff"]</textarea></div>
+      <button class="btn btn-accent" onclick="applyPalette()">🖌️ Apply</button>
+      <div class="result-area" id="apResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-colormatch">
+    <div class="card">
+      <h3>Color Match</h3>
+      <div class="form-group"><label>Target Image</label><input type="file" id="cmTarget" accept="image/*"></div>
+      <div class="form-group"><label>Reference Image (style source)</label><input type="file" id="cmRef" accept="image/*"></div>
+      <button class="btn btn-accent" onclick="colorMatch()">♻️ Match</button>
+      <div class="result-area" id="cmResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-styletransfer">
+    <div class="card">
+      <h3>Style Transfer</h3>
+      <div class="form-group"><label>Content Image</label><input type="file" id="stContent" accept="image/*"></div>
+      <div class="form-group"><label>Style Image</label><input type="file" id="stStyle" accept="image/*"></div>
+      <div class="row"><div class="form-group"><label>Method</label><select id="stMethod"><option value="blend">Blend</option><option value="palette">Palette</option><option value="histogram">Histogram</option><option value="artistic">Artistic</option></select></div><div class="form-group"><label>Alpha</label><input type="number" id="stAlpha" value="0.5" min="0" max="1" step="0.1"></div></div>
+      <button class="btn btn-accent" onclick="styleTransfer()">🔀 Transfer</button>
+      <div class="result-area" id="stResult"></div>
+    </div>
+  </div>
+</div>
+
+<!-- VIDEO MAKER -->
+<div class="panel" id="panel-video">
+  <div class="page-header"><h2>🎬 Video Maker</h2><p>Create videos from images — animate, slideshow, or generate from text</p></div>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="animate">🖼️➡️🎬 Image Animation</button>
+    <button class="sub-tab" data-sub="slideshow">📸 Slideshow</button>
+    <button class="sub-tab" data-sub="txtvideo">🤖 Text to Video</button>
+  </div>
+  <div class="sub-panel active" id="sub-animate">
+    <div class="card">
+      <h3>Animate Single Image (Ken Burns)</h3>
+      <div class="form-group"><label>Image</label><input type="file" id="animFile" accept="image/*"></div>
+      <div class="row-3">
+        <div class="form-group"><label>Effect</label><select id="animType"><option value="zoom">Zoom In</option><option value="zoom-out">Zoom Out</option><option value="pan">Pan</option><option value="pan-zoom">Pan+Zoom</option><option value="rotate">Rotate</option></select></div>
+        <div class="form-group"><label>Duration (sec)</label><input type="number" id="animDur" value="4" min="1" max="15"></div>
+        <div class="form-group"><label>FPS</label><input type="number" id="animFps" value="12" min="6" max="30"></div>
+      </div>
+      <button class="btn btn-accent" onclick="animateImage()">🎬 Generate Video</button>
+      <div class="result-area" id="animResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-slideshow">
+    <div class="card">
+      <h3>Slideshow from Images</h3>
+      <div class="drop-zone" id="slideDrop">📁 Drop images or click (at least 2)</div>
+      <input type="file" id="slideFiles" multiple accept="image/*" style="display:none">
+      <div class="file-list" id="slideFileList"></div>
+      <div class="row"><div class="form-group"><label>FPS</label><input type="number" id="slideFps" value="2" min="1" max="10"></div><div class="form-group"><label>Size</label><input type="number" id="slideSize" value="512" min="256" max="1024"></div></div>
+      <button class="btn btn-accent" onclick="createSlideshow()">📸 Create Slideshow</button>
+      <div class="result-area" id="slideResult"></div>
+    </div>
+  </div>
+  <div class="sub-panel" id="sub-txtvideo">
+    <div class="card">
+      <h3>Text to Video</h3>
+      <div class="form-group"><label>Prompt</label><textarea id="tvPrompt" placeholder="Describe the video scene...">a beautiful waterfall in tropical forest</textarea></div>
+      <div class="row-3">
+        <div class="form-group"><label>Frames</label><input type="number" id="tvFrames" value="6" min="2" max="12"></div>
+        <div class="form-group"><label>FPS</label><input type="number" id="tvFps" value="4" min="2" max="12"></div>
+        <div class="form-group"><label>Size</label><input type="number" id="tvSize" value="384" min="256" max="1024"></div>
+      </div>
+      <button class="btn btn-accent" onclick="textToVideo()">🤖 Generate Video</button>
+      <div class="result-area" id="tvResult"></div>
+    </div>
+  </div>
+</div>
+
+<!-- OUTPUT GALLERY -->
+<div class="panel" id="panel-history">
+  <div class="page-header"><h2>📁 Output Gallery</h2><p>Recently generated images and videos</p></div>
+  <div class="card">
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <button class="btn btn-sm btn-primary" onclick="loadGallery()">🔄 Refresh</button>
+      <button class="btn btn-sm btn-danger" onclick="showToast('Open output folder on server','info')">📂 Open Folder</button>
+    </div>
+    <div id="galleryLoading" style="text-align:center;padding:40px;color:var(--muted)">Loading gallery...</div>
+    <div id="galleryContent" style="display:none"></div>
+  </div>
+</div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Navigation ──────────────────────────────────────
+document.querySelectorAll('.nav li').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav li').forEach(l => l.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('panel-' + el.dataset.panel).classList.add('active');
+  });
+});
+
+// Sub-tabs
+document.querySelectorAll('.sub-tabs').forEach(tabs => {
+  tabs.querySelectorAll('.sub-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const parent = tabs.parentElement;
+      parent.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+      parent.querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('sub-' + tab.dataset.sub).classList.add('active');
+    });
+  });
+});
+
+// ─── Drag & Drop ──────────────────────────────────────
+function setupDropZone(dropId, inputId, listId) {
+  const drop = document.getElementById(dropId);
+  const input = document.getElementById(inputId);
+  const list = document.getElementById(listId);
+  drop.addEventListener('click', () => input.click());
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('dragover'); input.files = e.dataTransfer.files; updateFileList(input, list); });
+  input.addEventListener('change', () => updateFileList(input, list));
+}
+function updateFileList(input, list) {
+  if(!list) return;
+  if(input.files.length === 0) { list.textContent = ''; return; }
+  list.textContent = Array.from(input.files).map(f => f.name).join(', ');
+}
+setupDropZone('gridDrop','gridFiles','gridFileList');
+setupDropZone('mergeDrop','mergeFiles','mergeFileList');
+setupDropZone('collageDrop','collageFiles','collageFileList');
+setupDropZone('slideDrop','slideFiles','slideFileList');
+
+// ─── Toast ────────────────────────────────────────────
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type;
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function showResult(areaId, data, type='image') {
+  const area = document.getElementById(areaId);
+  area.classList.add('show');
+  if(type === 'image') {
+    area.innerHTML = `<img src="${data.url}?t=${Date.now()}" class="preview" onerror="this.style.display='none'">
+      <div class="info">📄 ${data.file || 'image'}</div>
+      <div class="actions">
+        <a href="${data.url}" download class="btn btn-sm btn-accent">⬇ Download</a>
+        <a href="${data.url}" target="_blank" class="btn btn-sm btn-primary">🔍 Open</a>
+      </div>`;
+  } else if(type === 'video') {
+    area.innerHTML = `<video src="${data.url}?t=${Date.now()}" controls class="preview" style="max-height:300px">Your browser</video>
+      <div class="info">🎬 ${data.file || 'video'} | duration: varies</div>
+      <div class="actions">
+        <a href="${data.url}" download class="btn btn-sm btn-accent">⬇ Download MP4</a>
+      </div>`;
+  } else if(type === 'json') {
+    area.innerHTML = `<pre style="font-size:12px;white-space:pre-wrap">${JSON.stringify(data,null,2)}</pre>`;
+  }
+  area.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function showError(areaId, err) {
+  const area = document.getElementById(areaId);
+  area.classList.add('show');
+  area.innerHTML = `<span class="status-badge error">Error</span> <span style="font-size:13px;color:var(--danger)">${err}</span>`;
+}
+
+async function apiCall(url, formData) {
+  const btn = event.target;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Loading...';
+  try {
+    const r = await fetch(url, {method:'POST', body:formData});
+    const text = await r.text();
+    let data;
+    try { data = JSON.parse(text); } catch(e) { data = text; }
+    return data;
+  } catch(e) {
+    throw e.message || 'Network error';
+  } finally {
+    btn.disabled = false; btn.innerHTML = btn.dataset.original || btn.textContent;
+  }
+}
+
+function apiGet(url) {
+  return fetch(url).then(r => r.json());
+}
+
+// ─── Generate Image ──────────────────────────────────
+async function generateImage() {
+  const prompt = document.getElementById('genPrompt').value;
+  const w = document.getElementById('genWidth').value;
+  const h = document.getElementById('genHeight').value;
+  const model = document.getElementById('genModel').value;
+  const provider = document.getElementById('genProvider').value;
+  const url = `/api/v1/generate/image?prompt=${encodeURIComponent(prompt)}&width=${w}&height=${h}&model=${model}&provider=${provider}`;
+  const area = document.getElementById('genResult');
+  area.classList.add('show');
+  area.innerHTML = `<span class="status-badge loading">Generating...</span>`;
+  try {
+    const r = await fetch(url);
+    if(!r.ok) { showError('genResult', await r.text()); return; }
+    const blob = await r.blob();
+    const objUrl = URL.createObjectURL(blob);
+    area.innerHTML = `<img src="${objUrl}" class="preview">
+      <div class="info">🖼️ Generated: "${prompt}"</div>
+      <div class="actions"><a href="${objUrl}" download="ai_generated.png" class="btn btn-sm btn-accent">⬇ Download</a></div>`;
+    showToast('Image generated!', 'success');
+  } catch(e) { showError('genResult', e.message || 'Error'); }
+}
+
+// ─── Design Templates ────────────────────────────────
+async function generatePromo() {
+  const fd = new FormData();
+  fd.append('background', document.getElementById('promoBg').files[0]);
+  fd.append('headline', document.getElementById('promoHeadline').value || 'Sale');
+  fd.append('subtext', document.getElementById('promoSubtext').value || '');
+  fd.append('cta_text', document.getElementById('promoCta').value || '');
+  const data = await apiCall('/api/v1/design/promo', fd);
+  if(data instanceof Blob || (typeof data === 'object' && data.type === 'image/png')) {
+    // Handle blob response
+  } else if(data.detail) { showError('promoResult', data.detail); return; }
+  // Re-fetch as blob
+  const r = await fetch('/api/v1/design/promo', {method:'POST', body:fd});
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  showResult('promoResult', {url:url, file:'promo_banner.png'});
+  showToast('Promo banner created!', 'success');
+}
+
+async function generateMenu() {
+  const fd = new FormData();
+  fd.append('title', document.getElementById('menuTitle').value);
+  fd.append('items_json', document.getElementById('menuItems').value);
+  const r = await fetch('/api/v1/design/menu', {method:'POST', body:fd});
+  if(!r.ok) { showError('menuResult', (await r.json()).detail || 'Error'); return; }
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  showResult('menuResult', {url:url, file:'menu_layout.png'});
+  showToast('Menu layout created!', 'success');
+}
+
+async function generateWeb() {
+  const desc = encodeURIComponent(document.getElementById('webDesc').value);
+  const w = document.getElementById('webW').value;
+  const h = document.getElementById('webH').value;
+  const r = await fetch(`/api/v1/design/web-mockup?description=${desc}&width=${w}&height=${h}`);
+  if(!r.ok) { showError('webResult', (await r.text())); return; }
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  showResult('webResult', {url:url, file:'web_mockup.png'});
+  showToast('Web mockup created!', 'success');
+}
+
+// ─── Image Processing ────────────────────────────────
+async function processResize() {
+  const fd = new FormData(); fd.append('file', document.getElementById('resizeFile').files[0]);
+  fd.append('width', document.getElementById('resizeW').value);
+  fd.append('height', document.getElementById('resizeH').value);
+  const r = await fetch('/api/v1/process/resize', {method:'POST', body:fd});
+  if(!r.ok) { showError('resizeResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('resizeResult', {url:url, file:`resized_${document.getElementById('resizeW').value}x${document.getElementById('resizeH').value}.png`});
+  showToast('Image resized!', 'success');
+}
+
+async function processEnhance() {
+  const fd = new FormData(); fd.append('file', document.getElementById('enhanceFile').files[0]);
+  const r = await fetch('/api/v1/process/enhance', {method:'POST', body:fd});
+  if(!r.ok) { showError('enhanceResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('enhanceResult', {url:url, file:'enhanced.png'});
+  showToast('Image enhanced!', 'success');
+}
+
+async function processThumb() {
+  const fd = new FormData(); fd.append('file', document.getElementById('thumbFile').files[0]);
+  fd.append('size', document.getElementById('thumbSize').value);
+  const r = await fetch('/api/v1/process/thumbnail', {method:'POST', body:fd});
+  if(!r.ok) { showError('thumbResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('thumbResult', {url:url, file:`thumb_${document.getElementById('thumbSize').value}.png`});
+  showToast('Thumbnail created!', 'success');
+}
+
+// ─── Multi-Image ─────────────────────────────────────
+async function generateArrange() {
+  const fd = new FormData();
+  fd.append('prompts', document.getElementById('gaPrompts').value);
+  fd.append('layout', document.getElementById('gaLayout').value);
+  fd.append('cols', document.getElementById('gaCols').value);
+  fd.append('width', document.getElementById('gaSize').value);
+  fd.append('height', document.getElementById('gaSize').value);
+  const r = await fetch('/api/v1/multi/generate-arrange', {method:'POST', body:fd});
+  if(!r.ok) { showError('gaResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('gaResult', {url:url, file:'generate_arrange.png'});
+  showToast('Images generated & arranged!', 'success');
+}
+
+async function processGrid() {
+  const input = document.getElementById('gridFiles');
+  if(!input.files.length) { showToast('Select images first!','error'); return; }
+  const fd = new FormData();
+  for(const f of input.files) fd.append('files', f);
+  fd.append('cols', document.getElementById('gridCols').value);
+  fd.append('gap', document.getElementById('gridGap').value);
+  const r = await fetch('/api/v1/multi/grid', {method:'POST', body:fd});
+  if(!r.ok) { showError('gridResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('gridResult', {url:url, file:'grid.png'}); showToast('Grid created!', 'success');
+}
+
+async function processMerge() {
+  const input = document.getElementById('mergeFiles');
+  if(!input.files.length) { showToast('Select images first!','error'); return; }
+  const fd = new FormData();
+  for(const f of input.files) fd.append('files', f);
+  const r = await fetch('/api/v1/process/merge', {method:'POST', body:fd});
+  if(!r.ok) { showError('mergeResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('mergeResult', {url:url, file:'merged.png'}); showToast('Merged!', 'success');
+}
+
+async function processOverlay() {
+  const fd = new FormData();
+  fd.append('base', document.getElementById('overBase').files[0]);
+  fd.append('overlay', document.getElementById('overOverlay').files[0]);
+  fd.append('x', document.getElementById('overX').value);
+  fd.append('y', document.getElementById('overY').value);
+  fd.append('alpha', document.getElementById('overAlpha').value);
+  const r = await fetch('/api/v1/multi/overlay', {method:'POST', body:fd});
+  if(!r.ok) { showError('overlayResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('overlayResult', {url:url, file:'overlay.png'}); showToast('Overlay done!', 'success');
+}
+
+async function processCollage() {
+  const input = document.getElementById('collageFiles');
+  if(!input.files.length) { showToast('Select images first!','error'); return; }
+  const fd = new FormData();
+  for(const f of input.files) fd.append('files', f);
+  fd.append('pattern', document.getElementById('collagePattern').value);
+  fd.append('gap', document.getElementById('collageGap').value);
+  const r = await fetch('/api/v1/multi/collage', {method:'POST', body:fd});
+  if(!r.ok) { showError('collageResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('collageResult', {url:url, file:'collage.png'}); showToast('Collage created!', 'success');
+}
+
+// ─── Style Transfer ──────────────────────────────────
+async function extractPalette() {
+  const fd = new FormData();
+  fd.append('file', document.getElementById('palFile').files[0]);
+  fd.append('num_colors', document.getElementById('palColors').value);
+  const r = await fetch('/api/v1/style/palette', {method:'POST', body:fd});
+  if(!r.ok) { showError('palResult', (await r.text())); return; }
+  const data = await r.json();
+  const area = document.getElementById('palResult');
+  area.classList.add('show');
+  const colors = data.palette.map(c =>
+    `<span style="display:inline-block;width:30px;height:30px;background:${c.hex};border-radius:4px;border:1px solid var(--border)"></span> <code>${c.hex}</code>`
+  ).join(' ');
+  area.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">${colors}</div>
+    <pre style="font-size:12px">${JSON.stringify(data,null,2)}</pre>`;
+  showToast('Palette extracted!', 'success');
+}
+
+async function applyPalette() {
+  const fd = new FormData();
+  fd.append('file', document.getElementById('apFile').files[0]);
+  fd.append('palette_json', document.getElementById('apPalette').value);
+  const r = await fetch('/api/v1/style/apply-palette', {method:'POST', body:fd});
+  if(!r.ok) { showError('apResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('apResult', {url:url, file:'palette_applied.png'}); showToast('Palette applied!', 'success');
+}
+
+async function colorMatch() {
+  const fd = new FormData();
+  fd.append('target', document.getElementById('cmTarget').files[0]);
+  fd.append('reference', document.getElementById('cmRef').files[0]);
+  const r = await fetch('/api/v1/style/color-match', {method:'POST', body:fd});
+  if(!r.ok) { showError('cmResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('cmResult', {url:url, file:'color_matched.png'}); showToast('Color matched!', 'success');
+}
+
+async function styleTransfer() {
+  const fd = new FormData();
+  fd.append('content', document.getElementById('stContent').files[0]);
+  fd.append('style', document.getElementById('stStyle').files[0]);
+  fd.append('method', document.getElementById('stMethod').value);
+  fd.append('alpha', document.getElementById('stAlpha').value);
+  const r = await fetch('/api/v1/style/transfer', {method:'POST', body:fd});
+  if(!r.ok) { showError('stResult', (await r.text())); return; }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  showResult('stResult', {url:url, file:'styled.png'}); showToast('Style transferred!', 'success');
+}
+
+// ─── Video Maker ─────────────────────────────────────
+async function animateImage() {
+  const fd = new FormData();
+  fd.append('file', document.getElementById('animFile').files[0]);
+  fd.append('animation_type', document.getElementById('animType').value);
+  fd.append('duration_sec', document.getElementById('animDur').value);
+  fd.append('fps', document.getElementById('animFps').value);
+  const r = await fetch('/api/v1/video/animate', {method:'POST', body:fd});
+  if(!r.ok) { showError('animResult', (await r.json()).detail || 'Error'); return; }
+  const data = await r.json();
+  showResult('animResult', {url:data.url, file:data.file}, 'video');
+  showToast('Video animation created!', 'success');
+}
+
+async function createSlideshow() {
+  const input = document.getElementById('slideFiles');
+  if(input.files.length < 2) { showToast('Need at least 2 images!','error'); return; }
+  const fd = new FormData();
+  for(const f of input.files) fd.append('files', f);
+  fd.append('fps', document.getElementById('slideFps').value);
+  fd.append('width', document.getElementById('slideSize').value);
+  fd.append('height', document.getElementById('slideSize').value);
+  const r = await fetch('/api/v1/video/slideshow', {method:'POST', body:fd});
+  if(!r.ok) { showError('slideResult', (await r.json()).detail || 'Error'); return; }
+  const data = await r.json();
+  showResult('slideResult', {url:data.url, file:data.file}, 'video');
+  showToast('Slideshow created!', 'success');
+}
+
+async function textToVideo() {
+  const fd = new FormData();
+  fd.append('prompt', document.getElementById('tvPrompt').value);
+  fd.append('num_frames', document.getElementById('tvFrames').value);
+  fd.append('fps', document.getElementById('tvFps').value);
+  fd.append('width', document.getElementById('tvSize').value);
+  fd.append('height', document.getElementById('tvSize').value);
+  const r = await fetch('/api/v1/generate/video', {method:'POST', body:fd});
+  if(!r.ok) { showError('tvResult', (await r.json()).detail || 'Error'); return; }
+  const data = await r.json();
+  showResult('tvResult', {url:data.url, file:data.file}, 'video');
+  showToast('Video generated from text!', 'success');
+}
+
+// ─── Gallery ─────────────────────────────────────────
+async function loadGallery() {
+  const loading = document.getElementById('galleryLoading');
+  const content = document.getElementById('galleryContent');
+  loading.style.display = 'block'; content.style.display = 'none';
+  try {
+    // Try to fetch file listing from output dir
+    const imgRes = await fetch('/output/');
+    if(imgRes.ok) {
+      const html = await imgRes.text();
+      // Parse file links
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      const items = doc.querySelectorAll('a');
+      let html2 = '<div class="grid-result">';
+      items.forEach(a => {
+        const href = a.getAttribute('href');
+        if(!href || href === '/' || href === '../') return;
+        const isImg = href.match(/\.(png|jpg|jpeg|gif|webp)$/i);
+        const isVid = href.match(/\.(mp4|webm|mov)$/i);
+        if(isImg) html2 += `<div><img src="/output/${href}" style="width:100%;border-radius:4px"><div style="font-size:11px;color:var(--muted);margin-top:4px">${href}</div></div>`;
+        if(isVid) html2 += `<div><video src="/output/${href}" style="width:100%;border-radius:4px" controls></video><div style="font-size:11px;color:var(--muted);margin-top:4px">${href}</div></div>`;
+      });
+      html2 += '</div>';
+      content.innerHTML = html2;
+      if(!html2.includes('<img') && !html2.includes('<video')) content.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted)">No output files yet. Generate something! 🎨</div>';
+    } else {
+      content.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted)">Gallery panel disabled</div>';
+    }
+  } catch(e) { content.innerHTML = `<div style="color:var(--danger)">Error loading gallery: ${e.message}</div>`; }
+  loading.style.display = 'none'; content.style.display = 'block';
+}
+
+// ─── Init ────────────────────────────────────────────
+loadGallery();
+
+// Store original button texts
+document.querySelectorAll('.btn').forEach(b => b.dataset.original = b.textContent);
+</script>
+</body>
+</html>
